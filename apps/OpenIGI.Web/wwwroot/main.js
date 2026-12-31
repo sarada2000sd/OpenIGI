@@ -79,7 +79,7 @@ function savedGame() {
   }
 }
 
-let game = [query.get('game'), IN_DISCORD ? null : savedGame()].find(id => id in files.TITLES) ?? 'igi1';
+let game = [query.get('game'), IN_DISCORD ? null : savedGame()].find(id => id in files.TITLES) ?? 'igi2';
 
 // Sent here by the game's own switcher: played at once. Taken off the address, so reloading by hand later lands on
 // the page as usual.
