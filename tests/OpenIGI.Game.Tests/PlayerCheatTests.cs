@@ -247,12 +247,98 @@ public sealed class PlayerCheatTests
     [Fact]
     public void CheatVariablesAreCheatGatedAndRetailByDefault()
     {
-        Assert.Equal(CVarOptions.Cheat | CVarOptions.Simulation, PlayerCheatCVars.Speed.Flags);
-        Assert.Equal(CVarOptions.Cheat | CVarOptions.Simulation, PlayerCheatCVars.InfiniteAmmo.Flags);
-        Assert.Equal(CVarOptions.Cheat, PlayerCheatCVars.UnlockAllLevels.Flags);
-        Assert.Equal(CVarOptions.Developer | CVarOptions.Hidden, PlayerCheatCVars.DeveloperMode.Flags);
-        Assert.Equal(CVarOptions.Developer | CVarOptions.Hidden, PlayerCheatCVars.CheatsEnabled.Flags);
+        CVarOptions archivedCheat = CVarOptions.Cheat | CVarOptions.Simulation | CVarOptions.Archive;
+        CVarOptions archivedUnlock = CVarOptions.Cheat | CVarOptions.Archive;
+        CVarOptions sessionOnlyDeveloper = CVarOptions.Developer | CVarOptions.Hidden;
+
+        Assert.Equal(archivedCheat, PlayerCheatCVars.Speed.Flags);
+        Assert.Equal(archivedCheat, PlayerCheatCVars.InfiniteHealth.Flags);
+        Assert.Equal(archivedCheat, PlayerCheatCVars.InfiniteAmmo.Flags);
+        Assert.Equal(archivedCheat, PlayerCheatCVars.AllWeapons.Flags);
+        Assert.Equal(archivedCheat, PlayerCheatCVars.NoRecoil.Flags);
+        Assert.Equal(archivedCheat, PlayerCheatCVars.Unseen.Flags);
+        Assert.Equal(archivedCheat, PlayerCheatCVars.NoReload.Flags);
+        Assert.Equal(archivedUnlock, PlayerCheatCVars.UnlockAllLevels.Flags);
+        Assert.Equal(sessionOnlyDeveloper, PlayerCheatCVars.DeveloperMode.Flags);
+        Assert.Equal(sessionOnlyDeveloper | CVarOptions.Archive | CVarOptions.LoadFirst, PlayerCheatCVars.CheatsEnabled.Flags);
         Assert.Equal(PlayerCheatOptions.Retail, PlayerCheatOptions.Current);
+    }
+
+    [Fact]
+    public void ArchivedCheatGateLoadsBeforeCheatValues()
+    {
+        CVarRegistry registry = new();
+        BoolCVar gate = CVar.Bool(
+            "g_cheats_enabled",
+            false,
+            CVarOptions.Developer | CVarOptions.Hidden | CVarOptions.Archive | CVarOptions.LoadFirst,
+            registry: registry);
+        BoolCVar infiniteHealth = CVar.Bool(
+            "g_cheat_infinite_health",
+            false,
+            CVarOptions.Cheat | CVarOptions.Simulation | CVarOptions.Archive,
+            registry: registry);
+
+        using ConsoleSystem console = new(registry);
+        gate.Changed += (_, _) => console.CheatsEnabled = gate.Value;
+        console.CheatsEnabled = gate.Value;
+
+        string path = Path.GetTempFileName();
+        try
+        {
+            // The alphabetic settings order places g_cheat_* before g_cheats_enabled.
+            File.WriteAllLines(path, ["g_cheat_infinite_health true", "g_cheats_enabled true"]);
+
+            Assert.True(SettingsFile.Load(console, path));
+            Assert.True(gate.Value);
+            Assert.True(infiniteHealth.Value);
+            Assert.Contains("g_cheat_infinite_health 1", SettingsFile.Render(console));
+            Assert.Contains("g_cheats_enabled 1", SettingsFile.Render(console));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ArchivedCheatPreferencesRestoreEvenWhenTheMasterSwitchIsOff()
+    {
+        CVarRegistry registry = new();
+        BoolCVar gate = CVar.Bool(
+            "g_cheats_enabled",
+            false,
+            CVarOptions.Developer | CVarOptions.Hidden | CVarOptions.Archive | CVarOptions.LoadFirst,
+            registry: registry);
+        BoolCVar infiniteAmmo = CVar.Bool(
+            "g_cheat_infinite_ammo",
+            false,
+            CVarOptions.Cheat | CVarOptions.Simulation | CVarOptions.Archive,
+            registry: registry);
+
+        using ConsoleSystem console = new(registry);
+        gate.Changed += (_, _) => console.CheatsEnabled = gate.Value;
+        console.CheatsEnabled = gate.Value;
+
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllLines(path, ["g_cheat_infinite_ammo true"]);
+
+            Assert.True(SettingsFile.Load(console, path));
+            Assert.False(gate.Value);
+            Assert.True(infiniteAmmo.Value);
+            Assert.False(console.CheatsEnabled);
+            Assert.False(console.MayAssign(infiniteAmmo, out _));
+
+            gate.Value = true;
+            Assert.True(console.CheatsEnabled);
+            Assert.True(console.MayAssign(infiniteAmmo, out _));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     private static HumanPlayerParameters RetailParameters()

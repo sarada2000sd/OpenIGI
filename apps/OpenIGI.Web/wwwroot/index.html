@@ -7,14 +7,14 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="OpenIGI">
-  <meta name="application-name" content="OpenIGI">
+  <meta name="apple-mobile-web-app-title" content="I.G.I. 2">
+  <meta name="application-name" content="I.G.I. 2">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="Project I.G.I. and I.G.I. 2 in the browser or on the desktop: the original campaigns, online co-op and multiplayer, and a season leaderboard.">
-  <title>OpenIGI</title>
+  <meta name="description" content="Play I.G.I. 2: Covert Strike in your browser on a computer or phone. Choose your own game folder; your game files stay on your device.">
+  <title>I.G.I. 2: Covert Strike — Play in Browser</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0c0b'/%3E%3Ccircle cx='16' cy='16' r='8.5' fill='none' stroke='%23ecebe6' stroke-width='2.2'/%3E%3Ccircle cx='16' cy='16' r='2.4' fill='%23ecebe6'/%3E%3C/svg%3E">
   <link rel="preload" href="landing/bg.webp" as="image" type="image/webp">
   <link rel="preload" href="landing/archivo.woff2" as="font" type="font/woff2" crossorigin>
@@ -174,6 +174,163 @@
       .progress.indeterminate > div { animation: none; width: 100%; opacity: 0.4; }
     }
   </style>
+
+  <style>
+    /* I.G.I. 2 browser landing: focused mission terminal, retaining the file-picker,
+       WebGPU status and runtime controls wired up by main.js. */
+    #landing .nav { background: rgba(8, 10, 9, .88); }
+    #landing .brand { letter-spacing: .07em; }
+    #landing .brand span { font-stretch: 90%; }
+    #landing .hero {
+      min-height: calc(100svh - 61px);
+      background:
+        linear-gradient(90deg, rgba(7, 9, 8, .94) 0%, rgba(7, 9, 8, .72) 48%, rgba(7, 9, 8, .20) 100%),
+        linear-gradient(0deg, #0b0c0b 0%, rgba(11,12,11,.05) 42%),
+        url("landing/bg.webp") center / cover no-repeat,
+        #0b0c0b;
+    }
+    #landing .hero .wrap { gap: clamp(24px, 4vw, 42px); }
+    #landing .intro { max-width: 780px; gap: 20px; }
+    #landing .intro .mono { color: #e8a33d; letter-spacing: .16em; }
+    #landing h1 {
+      max-width: 780px;
+      font-size: clamp(46px, 7.6vw, 92px);
+      line-height: .94;
+      letter-spacing: -.035em;
+      text-shadow: 0 3px 28px rgba(0,0,0,.7);
+    }
+    #landing .lead { max-width: 660px; color: #e2e0d9; font-size: clamp(16px, 1.7vw, 19px); }
+    #landing .paths { grid-template-columns: minmax(0, 720px); max-width: 760px; }
+    #landing .path {
+      gap: 20px;
+      padding: clamp(20px, 3vw, 30px);
+      border-color: rgba(232,163,61,.38);
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(17,21,18,.94), rgba(8,10,9,.88));
+      box-shadow: 0 24px 80px rgba(0,0,0,.35);
+      backdrop-filter: blur(16px);
+    }
+    #landing .path-head .kicker { color: #e8a33d; letter-spacing: .16em; }
+    #landing .path h2 { font-size: clamp(25px, 3vw, 32px); }
+    #landing .games { display: none; }
+    #landing .points { gap: 10px; }
+    #landing .points li { color: #d3d2cb; }
+    #landing .points li::before { width: 7px; height: 7px; top: .58em; border-radius: 50%; background: #e8a33d; }
+    #landing .play {
+      min-height: 52px;
+      padding: 16px 27px;
+      border-radius: 7px;
+      background: #e8a33d;
+      color: #11130f;
+      font-weight: 800;
+      letter-spacing: .025em;
+    }
+    #landing .play:hover { background: #f3bb64; }
+    #landing .status { color: #c1c0b9; }
+    #landing .change { color: #e8c38b; }
+    #desktop { display: none !important; }
+    #about .feature { border-color: rgba(232,163,61,.16); background: rgba(14,16,14,.82); }
+    #about .feature .icon { color: #e8a33d; background: rgba(232,163,61,.12); }
+    @media (max-width: 640px) {
+      #landing .hero { min-height: calc(100svh - 60px); padding-top: 40px; }
+      #landing .hero .wrap { gap: 25px; }
+      #landing .intro { gap: 15px; }
+      #landing .path { padding: 20px; }
+      #landing .path h2 { font-size: 26px; }
+    }
+  </style>
+
+
+  <style>
+    /* Full-screen I.G.I. 2 start screen: no marketing page, navigation or side content. */
+    html, body { width: 100%; height: 100%; min-height: 100%; margin: 0; overflow: hidden; background: #070907; }
+    #landing { position: fixed; inset: 0; overflow: hidden; background: #070907; }
+    #landing > .nav,
+    #landing > .section,
+    #landing > .site-footer { display: none !important; }
+    #landing .hero {
+      width: 100%; height: 100svh; min-height: 100svh; box-sizing: border-box;
+      display: grid; place-items: center; padding: 24px;
+      background:
+        linear-gradient(90deg, rgba(5,8,6,.86), rgba(5,8,6,.34) 55%, rgba(5,8,6,.75)),
+        linear-gradient(0deg, rgba(5,8,6,.88), transparent 58%),
+        url("landing/bg.webp") center / cover no-repeat, #070907;
+      text-align: center;
+    }
+    #landing .hero .wrap {
+      width: min(100%, 900px); margin: 0 auto; display: flex;
+      flex-direction: column; align-items: center; gap: clamp(24px, 5vh, 48px);
+    }
+    #landing .intro { align-items: center; gap: 18px; max-width: 100%; }
+    #landing .intro > .mono, #landing .lead { display: none !important; }
+    #landing h1 {
+      max-width: 100%; color: #eee9dc; font-size: clamp(42px, 8vw, 88px);
+      line-height: .96; letter-spacing: .035em; text-transform: uppercase;
+      text-shadow: 0 4px 34px rgba(0,0,0,.9);
+    }
+    #landing .paths { display: flex; justify-content: center; width: 100%; }
+    #landing .path {
+      width: min(100%, 620px); box-sizing: border-box; display: flex;
+      align-items: center; gap: 24px; padding: 0; border: 0; border-radius: 0;
+      background: transparent; box-shadow: none; backdrop-filter: none; text-align: center;
+    }
+    #landing .path-head, #landing .games, #landing .points, #landing .others { display: none !important; }
+    #landing .action { width: 100%; align-items: center; gap: 14px; }
+    #landing #play {
+      min-width: 220px; min-height: 58px; justify-content: center;
+      padding: 17px 32px; border: 1px solid rgba(238,233,220,.45);
+      border-radius: 3px; background: #c58b36; color: #10120e;
+      box-shadow: 0 8px 34px rgba(0,0,0,.42);
+      font-size: 15px; font-weight: 900; letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    #landing #play:hover { background: #e0a84c; }
+    #landing #play:disabled { opacity: .55; }
+    #landing #status {
+      max-width: min(92vw, 520px); min-height: 18px; color: #d7d2c4;
+      font-size: 11px; line-height: 1.5; text-align: center;
+      letter-spacing: .045em; text-shadow: 0 2px 8px #000;
+    }
+    #landing #loading { width: min(340px, 86vw); margin: 0 auto; }
+    #landing #loading .status { color: #e7dfce; }
+    #landing #progress { background: rgba(238,233,220,.18); }
+    #landing #progress > div { background: #d39a43; }
+
+    /* Portrait-only gate on touch devices. The prompt itself is styled as an I.G.I. 2 screen. */
+    #rotate-screen[hidden] { display: none !important; }
+    #rotate-screen {
+      position: fixed; z-index: 10000; inset: 0; display: none;
+      background:
+        radial-gradient(ellipse at center, rgba(44,48,36,.94), rgba(6,9,7,.99) 72%),
+        #070907; color: #eee9dc;
+    }
+    #rotate-screen button {
+      appearance: none; width: 100%; height: 100%; padding: 28px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 22px; border: 0; background: transparent; color: inherit; cursor: pointer;
+      font: inherit; text-align: center;
+    }
+    #rotate-screen .rotate-brand {
+      color: #d9a14b; font: 800 12px/1.4 var(--mono, monospace);
+      letter-spacing: .22em; text-transform: uppercase;
+    }
+    #rotate-screen svg { width: 76px; height: 76px; color: #e8a33d; }
+    #rotate-screen .rotate-title {
+      font: 800 clamp(23px, 6vw, 34px)/1.1 var(--sans, sans-serif);
+      letter-spacing: .07em; text-transform: uppercase;
+    }
+    #rotate-screen .rotate-hint {
+      max-width: 300px; color: #c2c0b5; font: 12px/1.7 var(--mono, monospace);
+      letter-spacing: .035em;
+    }
+    @media (pointer: coarse) and (orientation: portrait) {
+      #rotate-screen:not([hidden]) { display: block; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #landing *, #rotate-screen * { animation: none !important; transition: none !important; }
+    }
+  </style>
+
 </head>
 <body>
   <div id="stage">
@@ -185,7 +342,7 @@
       <div class="wrap">
         <a class="brand" href="/" aria-label="OpenIGI home">
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="16" r="2.8" fill="currentColor"/><path d="M16 1v7M16 24v7M1 16h7M24 16h7" stroke="currentColor" stroke-width="2.4"/></svg>
-          <span>OpenIGI</span>
+          <span>I.G.I. 2</span>
         </a>
         <span class="nav-links">
           <a href="#play-now">Play</a>
@@ -205,27 +362,27 @@
     <section class="hero" id="play-now">
       <div class="wrap">
         <div class="intro">
-          <span class="mono"><span class="live-dot" aria-hidden="true"></span>An independent reimplementation · free</span>
-          <h1 id="game-name">Project I.G.I.</h1>
-          <p class="lead">The original campaigns, online co-op and multiplayer with a season leaderboard. Play straight away in the browser, on a computer or a phone, or get the desktop launcher for the whole remaster.</p>
+          <span class="mono"><span class="live-dot" aria-hidden="true"></span>Covert Strike · Browser Edition</span>
+          <h1 id="game-name">I.G.I. 2: Covert Strike</h1>
+          <p class="lead">Return to the 19-mission covert operations campaign. Play on a computer or phone with your own copy of I.G.I. 2. Your original game files are read locally by the browser and are not uploaded.</p>
         </div>
 
         <div class="paths">
           <!-- In the browser. -->
           <section class="path" aria-labelledby="browser-title">
             <div class="path-head">
-              <span class="mono kicker">Play now</span>
-              <h2 id="browser-title">In the browser</h2>
-              <span class="mono platforms">Chrome, Edge, Safari · computers and phones</span>
+              <span class="mono kicker">Mission access</span>
+              <h2 id="browser-title">Play in your browser</h2>
+              <span class="mono platforms">Desktop · Tablet · Mobile</span>
             </div>
             <div class="games" id="games" role="group" aria-label="Game">
-              <button type="button" data-game="igi1" aria-pressed="true">Project I.G.I.</button>
-              <button type="button" data-game="igi2" aria-pressed="false">I.G.I. 2</button>
+              <button type="button" data-game="igi1" aria-pressed="false">Project I.G.I.</button>
+              <button type="button" data-game="igi2" aria-pressed="true">I.G.I. 2</button>
             </div>
             <ul class="points">
-              <li id="files-point">Nothing to install: the game's files download once and are kept for the next visit.</li>
-              <li>Touch controls on phones and tablets.</li>
-              <li>The original's look, the vanilla graphics preset.</li>
+              <li id="files-point">Plays from your own copy of the game: choose its folder once and it is remembered.</li>
+              <li>Touch controls for phones and tablets, keyboard and mouse for computers.</li>
+              <li>Keep your campaign progress and settings on this device.</li>
             </ul>
 
             <!-- Choosing the files, playing, and what happened last. -->
@@ -317,41 +474,41 @@
       <div class="wrap">
         <div class="section-head">
           <div>
-            <span class="mono">What's in it</span>
-            <h2 id="about-title">Both games, rebuilt to play today</h2>
-            <p>An independent reimplementation that reads your copy of the original's files and plays them on a modern engine.</p>
+            <span class="mono">Built for the campaign</span>
+            <h2 id="about-title">Your next operation starts here</h2>
+            <p>A browser-based way to play I.G.I. 2 using game files from your own copy. Choose your folder once on each device.</p>
           </div>
         </div>
         <div class="features">
           <div class="feature">
             <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 7h18v10H3zM8 7v10M16 7v10"/></svg></span>
-            <h3>Two campaigns</h3>
-            <p>Project I.G.I. and I.G.I. 2, mission for mission, the guards and the alarms as the originals had them.</p>
+            <h3>The I.G.I. 2 campaign</h3>
+            <p>All 19 campaign missions are represented in the engine, with mission progress saved locally as you advance.</p>
           </div>
           <div class="feature">
             <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5"/></svg></span>
-            <h3>Co-op and multiplayer</h3>
-            <p>The campaign with friends, or team deathmatch, search &amp; destroy and more on dedicated servers.</p>
+            <h3>Touch controls</h3>
+            <p>Play on a phone or tablet with on-screen controls and a customizable touch layout.</p>
           </div>
           <div class="feature">
             <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 21h12M9 21v-4h6v4M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v2a3 3 0 0 0 4 3M16 6h4v2a3 3 0 0 1-4 3"/></svg></span>
-            <h3>Season leaderboard</h3>
-            <p>Every official match is counted: climb the board each month, earn medals, and keep your all-time record.</p>
+            <h3>Local progress</h3>
+            <p>Your mission unlocks, settings and player files stay on this device, ready for your next session.</p>
           </div>
           <div class="feature">
             <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg></span>
-            <h3>A real remaster</h3>
-            <p>Ray-traced lighting, upscaling and HD textures on the desktop, with the original's look a setting away.</p>
+            <h3>Gameplay settings</h3>
+            <p>Adjust available graphics, audio and gameplay options to suit your device and preferences.</p>
           </div>
           <div class="feature">
             <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="M11 18h2"/></svg></span>
-            <h3>Plays anywhere</h3>
-            <p>In a browser tab on a computer or a phone, with touch controls, or on Windows, macOS and Linux.</p>
+            <h3>Cheat options</h3>
+            <p>Optional single-player settings include unlimited health and ammunition, with your choices saved locally.</p>
           </div>
           <div class="feature">
             <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg></span>
-            <h3>Open and moddable</h3>
-            <p>The source is open, and mods, maps and texture packs install from the launcher with a click.</p>
+            <h3>Bring your own game</h3>
+            <p>Select your original I.G.I. 2 folder in the browser. The game data is read from your device, not uploaded to the website.</p>
           </div>
         </div>
       </div>
@@ -390,11 +547,25 @@
 
     <footer class="site-footer">
       <div class="wrap">
-        <span>An independent reimplementation, not affiliated with the game's publishers.</span>
+        <span>An independent engine project. Not affiliated with the original game's publishers.</span>
         <span>Background: a screenshot from the desktop build.</span>
         <span><a href="/servers/">Servers</a> · <a href="/leaderboard/">Leaderboard</a> · <a href="/privacy/">Privacy</a> · <a href="/code-signing/">Code signing</a></span>
       </div>
     </footer>
+  </div>
+
+
+  <div id="rotate-screen" hidden>
+    <button id="rotate-button" type="button" aria-label="Rotate device to landscape">
+      <span class="rotate-brand">I.G.I. 2 · Covert Strike</span>
+      <svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+        <rect x="31" y="12" width="34" height="72" rx="5" stroke="currentColor" stroke-width="3"/>
+        <path d="M43 20h10M43 76h10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M15 35c4-12 15-20 28-22M20 26l-5 9 10 1M81 61C77 73 66 81 53 83M76 70l5-9-10-1" stroke="#eee9dc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="rotate-title">Rotate your device</span>
+      <span class="rotate-hint">Turn your phone sideways to play I.G.I. 2 in landscape mode. Tap the centre to try automatic rotation.</span>
+    </button>
   </div>
 
   <!-- Filled in by the publish: where the fingerprinted runtime scripts under _framework are. -->

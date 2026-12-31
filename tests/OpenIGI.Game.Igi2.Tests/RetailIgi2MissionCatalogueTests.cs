@@ -7,6 +7,7 @@ using OpenIGI.Engine.Time;
 using OpenIGI.Engine.Vfs;
 using OpenIGI.Formats;
 using OpenIGI.Engine.Titles;
+using OpenIGI.Game.Config;
 using OpenIGI.Game.Igi2.World;
 using OpenIGI.Game.World;
 using OpenIGI.TestSupport;
@@ -30,6 +31,9 @@ namespace OpenIGI.Game.Igi2.Tests;
 /// </remarks>
 public sealed class RetailIgi2MissionCatalogueTests
 {
+    private static readonly int[] ExpectedCampaignMissionIds =
+        [11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 31, 32, 33, 34, 35, 36];
+
     /// <summary>Every shipped mission registers, and the modes are the two the game defines.</summary>
     [RequiresTitleDataFact("igi2")]
     public void Every_shipped_mission_registers_under_one_of_the_two_modes()
@@ -200,6 +204,38 @@ public sealed class RetailIgi2MissionCatalogueTests
         // a multiplayer map sorts below the campaign's first mission.
         Assert.True(browser.Count > progression.Count, "every mission was in the campaign.");
         Assert.Contains(browser, m => m.Id < progression[0].Id);
+    }
+
+    /// <summary>The profile unlocks the sequel's campaign by its listed mission order, not by numeric id.</summary>
+    [RequiresTitleDataFact("igi2")]
+    public void Unlock_progress_follows_the_sequel_campaign_list()
+    {
+        (Igi2MissionCatalogue catalogue, _, _) = Scan();
+        MissionDescriptor[] campaign = [.. catalogue.InProgressionOrder()];
+        Assert.Equal(ExpectedCampaignMissionIds, campaign.Select(static mission => mission.Id));
+
+        PlayerProfile profile = new();
+        const string titleId = "igi2";
+        Assert.Equal(0, profile.MissionOf(titleId));
+        Assert.Equal(MissionCampaignStatus.Available,
+            MissionProgression.Status(catalogue, profile.MissionOf(titleId), campaign[0].Id));
+        Assert.Equal(MissionCampaignStatus.Locked,
+            MissionProgression.Status(catalogue, profile.MissionOf(titleId), campaign[1].Id));
+
+        // Unlock every successor in the order the game itself lists them, including the jumps from 17 to 21 and 26 to 31.
+        for (int i = 1; i < campaign.Length; i++)
+        {
+            Assert.True(MissionProgression.UnlockNext(profile, titleId, catalogue, campaign[i].Id));
+            Assert.Equal(campaign[i].Id, profile.MissionOf(titleId));
+        }
+
+        Assert.Equal(MissionCampaignStatus.Completed,
+            MissionProgression.Status(catalogue, profile.MissionOf(titleId), campaign[0].Id));
+        Assert.Equal(MissionCampaignStatus.Available,
+            MissionProgression.Status(catalogue, profile.MissionOf(titleId), campaign[^1].Id));
+        Assert.False(MissionProgression.UnlockNext(profile, titleId, catalogue, campaign[1].Id),
+            "Replaying an earlier mission must not move the campaign frontier backwards.");
+        Assert.False(MissionProgression.UnlockNext(profile, titleId, catalogue, MissionDescriptor.NextMissionUndefined));
     }
 
     /// <summary>The mode is the four characters the script spells, in order.</summary>

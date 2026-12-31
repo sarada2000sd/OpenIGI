@@ -34,6 +34,10 @@ public enum CVarOptions
     /// <summary>The variable belongs to the development tooling rather than to player-facing settings.</summary>
     Developer = 1 << 5,
 
+    /// <summary>The value is applied before ordinary settings are loaded.</summary>
+    /// <remarks>For a prerequisite switch that allows another saved setting to be assigned.</remarks>
+    LoadFirst = 1 << 7,
+
     /// <summary>The value changes what the simulation does with the same inputs: how the level plays, not how it looks or sounds.</summary>
     /// <remarks>
     /// A replay records every such variable with its inputs and plays the level again under the same values, and a ranked run's

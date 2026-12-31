@@ -32,7 +32,7 @@ jobs:
   build:
     name: build-and-test
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     container:
       image: ghcr.io/openigi/ci:latest
       credentials:
@@ -52,6 +52,19 @@ jobs:
 
       - name: Build
         run: dotnet build OpenIGI.slnx --configuration Release --no-restore
+
+      # OpenIGI.slnx deliberately excludes the browser project from the ordinary solution build.
+      # Publish it explicitly so CI proves the WebAssembly app, not only the desktop engine.
+      - name: Publish the IGI 2 browser WebAssembly app
+        run: tools/release/package.sh web browser-wasm 0.0.0-ci artifacts/web
+
+      - name: Keep the browser build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: igi2-browser-webassembly
+          path: artifacts/web/openigi-web-0.0.0-ci.tar.gz
+          if-no-files-found: error
+          retention-days: 7
 
       # No retail data and no GPU here: the tests that need either skip themselves and say why. OpenGL draws
       # in software (Mesa's llvmpipe) on a virtual X server, where the image has one.
