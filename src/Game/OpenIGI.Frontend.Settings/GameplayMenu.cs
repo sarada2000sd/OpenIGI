@@ -357,8 +357,7 @@ public static class GameplayMenu
                 new SettingRow(
                     CheatsEnabled,
                     "Enable Cheats",
-                    "Puts the cheats in force, and shows them here. Off, every one of them is ignored. Not saved: every launch "
-                        + "starts with cheats off."),
+                    "Puts the cheats in force, and shows them here. Off, every one of them is ignored. Your selection is saved with your settings."),
                 new SettingRow("g_cheat_infinite_health", "Infinite Health", "Nothing can hurt you.") { ShownWhen = new(CheatsEnabled) },
                 new SettingRow("g_cheat_infinite_ammo", "Infinite Ammo", "Firing never uses up a round or a grenade.") { ShownWhen = new(CheatsEnabled) },
                 new SettingRow("g_cheat_no_reload", "No Reload", "The magazine refills from your spare rounds as you fire, so you never stop to reload.") { ShownWhen = new(CheatsEnabled) },
