@@ -25,7 +25,7 @@ public static class PlayerCheatCVars
 
     /// <summary>The gate: puts the cheat values in force.</summary>
     public static readonly BoolCVar CheatsEnabled = CVar.Bool(
-        "g_cheats_enabled", false, CVarOptions.Developer | CVarOptions.Hidden | CVarOptions.Archive,
+        "g_cheats_enabled", false, CVarOptions.Developer | CVarOptions.Hidden | CVarOptions.Archive | CVarOptions.LoadFirst,
         "Puts the g_cheat_* variables in force. Saved with the player's settings.");
 
     // Listed and completed like any variable -- the console marks them blocked until `cheats 1` -- so
