@@ -260,8 +260,45 @@ public sealed class PlayerCheatTests
         Assert.Equal(archivedCheat, PlayerCheatCVars.NoReload.Flags);
         Assert.Equal(archivedUnlock, PlayerCheatCVars.UnlockAllLevels.Flags);
         Assert.Equal(sessionOnlyDeveloper, PlayerCheatCVars.DeveloperMode.Flags);
-        Assert.Equal(sessionOnlyDeveloper | CVarOptions.Archive, PlayerCheatCVars.CheatsEnabled.Flags);
+        Assert.Equal(sessionOnlyDeveloper | CVarOptions.Archive | CVarOptions.LoadFirst, PlayerCheatCVars.CheatsEnabled.Flags);
         Assert.Equal(PlayerCheatOptions.Retail, PlayerCheatOptions.Current);
+    }
+
+    [Fact]
+    public void ArchivedCheatGateLoadsBeforeCheatValues()
+    {
+        CVarRegistry registry = new();
+        BoolCVar gate = CVar.Bool(
+            "g_cheats_enabled",
+            false,
+            CVarOptions.Developer | CVarOptions.Hidden | CVarOptions.Archive | CVarOptions.LoadFirst,
+            registry: registry);
+        BoolCVar infiniteHealth = CVar.Bool(
+            "g_cheat_infinite_health",
+            false,
+            CVarOptions.Cheat | CVarOptions.Simulation | CVarOptions.Archive,
+            registry: registry);
+
+        using ConsoleSystem console = new(registry);
+        gate.Changed += (_, _) => console.CheatsEnabled = gate.Value;
+        console.CheatsEnabled = gate.Value;
+
+        string path = Path.GetTempFileName();
+        try
+        {
+            // The alphabetic settings order places g_cheat_* before g_cheats_enabled.
+            File.WriteAllLines(path, ["g_cheat_infinite_health true", "g_cheats_enabled true"]);
+
+            Assert.True(SettingsFile.Load(console, path));
+            Assert.True(gate.Value);
+            Assert.True(infiniteHealth.Value);
+            Assert.Contains("g_cheat_infinite_health true", SettingsFile.Render(console));
+            Assert.Contains("g_cheats_enabled true", SettingsFile.Render(console));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     private static HumanPlayerParameters RetailParameters()
