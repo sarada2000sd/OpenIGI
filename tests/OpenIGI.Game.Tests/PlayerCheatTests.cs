@@ -292,8 +292,8 @@ public sealed class PlayerCheatTests
             Assert.True(SettingsFile.Load(console, path));
             Assert.True(gate.Value);
             Assert.True(infiniteHealth.Value);
-            Assert.Contains("g_cheat_infinite_health true", SettingsFile.Render(console));
-            Assert.Contains("g_cheats_enabled true", SettingsFile.Render(console));
+            Assert.Contains("g_cheat_infinite_health 1", SettingsFile.Render(console));
+            Assert.Contains("g_cheats_enabled 1", SettingsFile.Render(console));
         }
         finally
         {
