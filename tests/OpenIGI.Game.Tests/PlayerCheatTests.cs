@@ -247,11 +247,20 @@ public sealed class PlayerCheatTests
     [Fact]
     public void CheatVariablesAreCheatGatedAndRetailByDefault()
     {
-        Assert.Equal(CVarOptions.Cheat | CVarOptions.Simulation, PlayerCheatCVars.Speed.Flags);
-        Assert.Equal(CVarOptions.Cheat | CVarOptions.Simulation, PlayerCheatCVars.InfiniteAmmo.Flags);
-        Assert.Equal(CVarOptions.Cheat, PlayerCheatCVars.UnlockAllLevels.Flags);
-        Assert.Equal(CVarOptions.Developer | CVarOptions.Hidden, PlayerCheatCVars.DeveloperMode.Flags);
-        Assert.Equal(CVarOptions.Developer | CVarOptions.Hidden, PlayerCheatCVars.CheatsEnabled.Flags);
+        CVarOptions archivedCheat = CVarOptions.Cheat | CVarOptions.Simulation | CVarOptions.Archive;
+        CVarOptions archivedUnlock = CVarOptions.Cheat | CVarOptions.Archive;
+        CVarOptions sessionOnlyDeveloper = CVarOptions.Developer | CVarOptions.Hidden;
+
+        Assert.Equal(archivedCheat, PlayerCheatCVars.Speed.Flags);
+        Assert.Equal(archivedCheat, PlayerCheatCVars.InfiniteHealth.Flags);
+        Assert.Equal(archivedCheat, PlayerCheatCVars.InfiniteAmmo.Flags);
+        Assert.Equal(archivedCheat, PlayerCheatCVars.AllWeapons.Flags);
+        Assert.Equal(archivedCheat, PlayerCheatCVars.NoRecoil.Flags);
+        Assert.Equal(archivedCheat, PlayerCheatCVars.Unseen.Flags);
+        Assert.Equal(archivedCheat, PlayerCheatCVars.NoReload.Flags);
+        Assert.Equal(archivedUnlock, PlayerCheatCVars.UnlockAllLevels.Flags);
+        Assert.Equal(sessionOnlyDeveloper, PlayerCheatCVars.DeveloperMode.Flags);
+        Assert.Equal(sessionOnlyDeveloper | CVarOptions.Archive, PlayerCheatCVars.CheatsEnabled.Flags);
         Assert.Equal(PlayerCheatOptions.Retail, PlayerCheatOptions.Current);
     }
 
