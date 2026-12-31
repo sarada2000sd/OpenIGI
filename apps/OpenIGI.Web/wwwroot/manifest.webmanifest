@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "OpenIGI",
-  "short_name": "OpenIGI",
+  "name": "I.G.I. 2: Covert Strike",
+  "short_name": "I.G.I. 2",
   "description": "I.G.I. 2: Covert Strike in your browser.",
   "start_url": "./",
   "scope": "./",
