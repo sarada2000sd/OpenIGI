@@ -49,6 +49,10 @@ public sealed class ConsoleSystem : IDisposable
 
     private bool _cheatsEnabled;
 
+    /// <summary>Whether the console is applying a trusted local settings file.</summary>
+    /// <remarks>Archived cheat variables may be restored from that file without enabling them for console input.</remarks>
+    internal bool LoadingSettings { get; set; }
+
     /// <summary>Gets or sets a value indicating whether commands and variables flagged as cheats may be used.</summary>
     /// <remarks>Reads <see langword="false"/> while <see cref="CheatsLocked"/> says so, whatever was set.</remarks>
     public bool CheatsEnabled
@@ -73,7 +77,7 @@ public sealed class ConsoleSystem : IDisposable
             return false;
         }
 
-        if ((variable.Flags & CVarOptions.Cheat) != 0 && !CheatsEnabled)
+        if ((variable.Flags & CVarOptions.Cheat) != 0 && !CheatsEnabled && !LoadingSettings)
         {
             reason = $"'{variable.Name}' is a cheat variable and cheats are disabled.";
             return false;
