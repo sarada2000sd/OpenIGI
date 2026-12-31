@@ -2,7 +2,7 @@
   "id": "/",
   "name": "OpenIGI",
   "short_name": "OpenIGI",
-  "description": "Project I.G.I. in the browser.",
+  "description": "I.G.I. 2: Covert Strike in your browser.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
