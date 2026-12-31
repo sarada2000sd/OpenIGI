@@ -301,6 +301,46 @@ public sealed class PlayerCheatTests
         }
     }
 
+    [Fact]
+    public void ArchivedCheatPreferencesRestoreEvenWhenTheMasterSwitchIsOff()
+    {
+        CVarRegistry registry = new();
+        BoolCVar gate = CVar.Bool(
+            "g_cheats_enabled",
+            false,
+            CVarOptions.Developer | CVarOptions.Hidden | CVarOptions.Archive | CVarOptions.LoadFirst,
+            registry: registry);
+        BoolCVar infiniteAmmo = CVar.Bool(
+            "g_cheat_infinite_ammo",
+            false,
+            CVarOptions.Cheat | CVarOptions.Simulation | CVarOptions.Archive,
+            registry: registry);
+
+        using ConsoleSystem console = new(registry);
+        gate.Changed += (_, _) => console.CheatsEnabled = gate.Value;
+        console.CheatsEnabled = gate.Value;
+
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllLines(path, ["g_cheat_infinite_ammo true"]);
+
+            Assert.True(SettingsFile.Load(console, path));
+            Assert.False(gate.Value);
+            Assert.True(infiniteAmmo.Value);
+            Assert.False(console.CheatsEnabled);
+            Assert.False(console.MayAssign(infiniteAmmo, out _));
+
+            gate.Value = true;
+            Assert.True(console.CheatsEnabled);
+            Assert.True(console.MayAssign(infiniteAmmo, out _));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static HumanPlayerParameters RetailParameters()
     {
         float[] values = new float[HumanPlayerParameters.ArgumentCount];
