@@ -56,12 +56,21 @@ public static class SettingsFile
             .Where(statement => IsLoadFirstSetting(console, statement))
             .Concat(statements.Where(statement => !IsLoadFirstSetting(console, statement)));
 
-        foreach (string statement in ordered)
+        bool wasLoadingSettings = console.LoadingSettings;
+        console.LoadingSettings = true;
+        try
         {
-            if (!IsRetiredSetting(console, statement))
+            foreach (string statement in ordered)
             {
-                console.Execute(statement);
+                if (!IsRetiredSetting(console, statement))
+                {
+                    console.Execute(statement);
+                }
             }
+        }
+        finally
+        {
+            console.LoadingSettings = wasLoadingSettings;
         }
 
         return true;
