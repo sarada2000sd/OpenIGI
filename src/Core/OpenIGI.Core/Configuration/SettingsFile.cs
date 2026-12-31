@@ -51,18 +51,29 @@ public static class SettingsFile
             return false;
         }
 
-        foreach (string line in lines)
+        string[] statements = [.. lines.SelectMany(CommandTokenizer.SplitStatements)];
+        IEnumerable<string> ordered = statements
+            .Where(statement => IsLoadFirstSetting(console, statement))
+            .Concat(statements.Where(statement => !IsLoadFirstSetting(console, statement)));
+
+        foreach (string statement in ordered)
         {
-            foreach (string statement in CommandTokenizer.SplitStatements(line))
+            if (!IsRetiredSetting(console, statement))
             {
-                if (!IsRetiredSetting(console, statement))
-                {
-                    console.Execute(statement);
-                }
+                console.Execute(statement);
             }
         }
 
         return true;
+    }
+
+    /// <summary>Whether a settings assignment must be applied before ordinary settings.</summary>
+    private static bool IsLoadFirstSetting(ConsoleSystem console, string statement)
+    {
+        IReadOnlyList<string> tokens = CommandTokenizer.Tokenize(statement);
+        return tokens.Count >= 2
+            && console.Variables.TryGet(tokens[0], out ICVar? variable)
+            && (variable.Flags & CVarOptions.LoadFirst) != 0;
     }
 
     /// <summary>Reads the value a settings file gives one variable, without executing anything.</summary>
