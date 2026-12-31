@@ -327,6 +327,28 @@ function takeTheScreen() {
     .catch(() => {});
 }
 
+const rotateScreen = $('rotate-screen');
+const rotateButton = $('rotate-button');
+function updateRotationPrompt() {
+  const portraitTouch = touchDevice && matchMedia('(orientation: portrait)').matches;
+  rotateScreen.hidden = !portraitTouch;
+}
+async function requestLandscapeFromPrompt() {
+  if (!touchDevice || appleTouch) return; // iOS asks the player to rotate the device manually.
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    }
+    await screen.orientation?.lock?.('landscape');
+  } catch {
+    // The overlay remains useful as a manual rotate instruction when locking is unavailable.
+  }
+}
+rotateButton.addEventListener('click', requestLandscapeFromPrompt);
+window.addEventListener('resize', updateRotationPrompt, { passive: true });
+screen.orientation?.addEventListener?.('change', updateRotationPrompt);
+updateRotationPrompt();
+
 const megabytes = n => (n / 1048576).toFixed(0);
 
 /** What the line under Play says about the hosted files: what is left to download, or that nothing is. */
@@ -375,10 +397,10 @@ async function chooseSource() {
   // The folder's files as kept in the browser on an earlier visit: played from without the folder being asked for.
   let keptCopy = await files.keptCopy(game);
   const offerFolder = () => {
-    if (keptCopy) offer('Play now', `Kept in this browser, from /${keptCopy.name}. Ready.`, 'ok', true);
-    else if (remembered) offer('Play now', `Game folder: /${remembered.name}`, 'neutral', true);
-    else if (hosted === null && siteServes()) offer('Choose game folder', `The game's files could not be reached. ${hint()}`);
-    else offer('Choose game folder', hint());
+    if (keptCopy) offer('START GAME', `Game files ready: /${keptCopy.name}`, 'ok', true);
+    else if (remembered) offer('START GAME', `Game folder ready: /${remembered.name}`, 'neutral', true);
+    else if (hosted === null && siteServes()) offer('START GAME', `The game files are not available online. Select your original I.G.I. 2 folder to begin.`);
+    else offer('START GAME', 'Select your original I.G.I. 2 game folder to begin.');
     own.hidden = true;
     clear.hidden = !keptCopy;
     clear.textContent = 'Delete the kept files';
@@ -387,7 +409,7 @@ async function chooseSource() {
     elsewhere.href = `https://openigi.com/?game=${game}`;
   };
   const offerHosted = status => {
-    offer('Play now', hostedLine(status), status.start === 0 ? 'ok' : 'neutral');
+    offer('START GAME', hostedLine(status), status.start === 0 ? 'ok' : 'neutral');
     own.hidden = false;
     clear.hidden = status.all === status.total;
     clear.textContent = 'Delete the downloaded files';
@@ -399,7 +421,8 @@ async function chooseSource() {
   // Inside a Discord Activity the voice channel came to play, and a game's switcher has just sent the page here
   // (?play): straight in, no Play to press -- with the site's files, or a remembered folder the browser still lets the
   // page read (asking again needs a click, which only Play can give).
-  if (IN_DISCORD || SWITCHED) {
+  const canResume = folderMode && (Boolean(keptCopy) || Boolean(remembered && await files.readable(remembered)));
+  if (IN_DISCORD || SWITCHED || canResume) {
     if (!folderMode) {
       lockGame();
       return files.fromHosted(hostedData());
@@ -509,7 +532,8 @@ async function chooseSource() {
           }
           ready = picked;
           if (picked.handle) await files.rememberFolder(picked.title, picked.handle);
-          offer('Play now', `Found ${files.TITLES[picked.title].name} in /${picked.name}. Ready.`, 'ok', true);
+          resolve(picked);
+          return;
         }
       } catch (error) {
         if (!(error instanceof files.InstallationError)) {
