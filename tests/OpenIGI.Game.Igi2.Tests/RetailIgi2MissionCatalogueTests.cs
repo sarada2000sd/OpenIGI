@@ -31,6 +31,9 @@ namespace OpenIGI.Game.Igi2.Tests;
 /// </remarks>
 public sealed class RetailIgi2MissionCatalogueTests
 {
+    private static readonly int[] ExpectedCampaignMissionIds =
+        [11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 31, 32, 33, 34, 35, 36];
+
     /// <summary>Every shipped mission registers, and the modes are the two the game defines.</summary>
     [RequiresTitleDataFact("igi2")]
     public void Every_shipped_mission_registers_under_one_of_the_two_modes()
@@ -209,9 +212,7 @@ public sealed class RetailIgi2MissionCatalogueTests
     {
         (Igi2MissionCatalogue catalogue, _, _) = Scan();
         MissionDescriptor[] campaign = [.. catalogue.InProgressionOrder()];
-        Assert.Equal(
-            new[] { 11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 31, 32, 33, 34, 35, 36 },
-            campaign.Select(static mission => mission.Id));
+        Assert.Equal(ExpectedCampaignMissionIds, campaign.Select(static mission => mission.Id));
 
         PlayerProfile profile = new();
         const string titleId = "igi2";
