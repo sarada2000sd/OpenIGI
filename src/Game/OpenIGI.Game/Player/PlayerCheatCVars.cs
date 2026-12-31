@@ -5,10 +5,10 @@ namespace OpenIGI.Game.Player;
 /// <summary>The player cheats of issue #57, and the session gate they sit behind.</summary>
 /// <remarks>
 /// <para>
-/// None of these is archived: every launch starts retail, and a cheat only takes effect once
-/// <see cref="CheatsEnabled"/> is on -- the first switch of the Gameplay settings' Cheats group, or the
-/// console's <c>cheats 1</c>. Read them through <see cref="PlayerCheatOptions.Current"/>, which applies the
-/// gate, rather than one by one.
+/// Cheat selections are archived with the player's settings so they survive a restart. The developer
+/// mode remains session-only. A cheat only takes effect once <see cref="CheatsEnabled"/> is on -- the
+/// first switch of the Gameplay settings' Cheats group, or the console's <c>cheats 1</c>. Read them
+/// through <see cref="PlayerCheatOptions.Current"/>, which applies the gate, rather than one by one.
 /// </para>
 /// <para>
 /// Nothing here is retail behaviour. Every multiplier's value of 1 and every switch's value of off is
@@ -25,12 +25,12 @@ public static class PlayerCheatCVars
 
     /// <summary>The gate: puts the cheat values in force.</summary>
     public static readonly BoolCVar CheatsEnabled = CVar.Bool(
-        "g_cheats_enabled", false, CVarOptions.Developer | CVarOptions.Hidden,
-        "Puts the g_cheat_* variables in force. Not saved.");
+        "g_cheats_enabled", false, CVarOptions.Developer | CVarOptions.Hidden | CVarOptions.Archive,
+        "Puts the g_cheat_* variables in force. Saved with the player's settings.");
 
     // Listed and completed like any variable -- the console marks them blocked until `cheats 1` -- so
     // they can be found from the console, which is where issue #57 asks for them.
-    private const CVarOptions CheatFlags = CVarOptions.Cheat | CVarOptions.Simulation;
+    private const CVarOptions CheatFlags = CVarOptions.Cheat | CVarOptions.Simulation | CVarOptions.Archive;
 
     /// <summary>Scales root-motion movement, air control, and horizontal jump carry.</summary>
     public static readonly NumericCVar<float> Speed = CVar.Float(
@@ -64,7 +64,7 @@ public static class PlayerCheatCVars
 
     /// <summary>Makes every campaign mission selectable.</summary>
     public static readonly BoolCVar UnlockAllLevels = CVar.Bool(
-        "g_cheat_unlock_all_levels", false, CVarOptions.Cheat,
+        "g_cheat_unlock_all_levels", false, CVarOptions.Cheat | CVarOptions.Archive,
         "Unlock every campaign mission (cheat).");
 
     /// <summary>Suppresses the view kick from fired rounds.</summary>
